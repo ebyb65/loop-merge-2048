@@ -7,7 +7,7 @@ Package: com.games.drop2048 · Arabic and Hindi versions follow once English is 
 The live build (1.1.0, from `main`) has two things a new listing would send players straight into:
 1. **An on-screen debug console** (green text on black, bottom of the screen, `#debug-box` in index.html) that covers the bottom row of the board. Seen in a headless run of `main` and `develop`.
 2. **A 3-lives system with a 15-minute refill** that stops play at 0 lives.
-Recommendation: publish this listing together with 1.2.0, which hides the debug console (d-debug-off, done 23 Nov).
+Recommendation: publish this listing together with 1.2.0, which hides the debug console (d-debug-off, done 23 Nov). Update 30 Nov (Maya): 1.2.0 is now shipped as 1.2.1 (code 15) = 1.2.0 + Play age signal; the copy and screenshots still match it.
 CEO decision 24 Nov 2026: the lives system **stays as it is** (3 lives, 15-minute refill). The copy below makes no claim about lives or unlimited play, and the screenshots show the Lives card.
 CEO decision 23 Nov 2026: the timed mid-game interstitial (every 135 s of play, with a 3 s "Short Ad" warning) **stays**. Drop 2048 is endless with no levels, so there is no natural break between levels. The copy makes no claim about when ads appear.
 
