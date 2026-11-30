@@ -1,0 +1,8 @@
+{
+  "package": "com.games.drop2048",
+  "track": "internal",
+  "build_run_id": "46302836572",
+  "artifact": "Drop2048-PlayStore-AAB",
+  "name": "1.2.1 (15)",
+  "notes": "Smoother play: tapping a full column no longer ends your game while other columns are free, and running out of lives now takes you back to the menu instead of an empty board. Clearer message when the board is full. Ads no longer count down while you're on the menu. Thanks for playing!"
+}
