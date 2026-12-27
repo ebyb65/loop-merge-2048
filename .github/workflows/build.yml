@@ -156,14 +156,14 @@ jobs:
           npx cap init "Drop 2048" "com.games.drop2048" --web-dir "www"
           npx cap add android
 
-      - name: Bump Version Code to 15 & Version Name to 1.2.1
+      - name: Bump Version Code to 16 & Version Name to 1.3.0
         run: |
           python3 - << 'EOF'
           gradle_path = "android/app/build.gradle"
           with open(gradle_path, 'r') as f:
               content = f.read()
-          content = content.replace("versionCode 1", "versionCode 15")
-          content = content.replace('versionName "1.0"', 'versionName "1.2.1"')
+          content = content.replace("versionCode 1", "versionCode 16")
+          content = content.replace('versionName "1.0"', 'versionName "1.3.0"')
           with open(gradle_path, 'w') as f:
               f.write(content)
           EOF
