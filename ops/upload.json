@@ -1,8 +1,8 @@
 {
   "package": "com.games.drop2048",
   "track": "internal",
-  "build_run_id": "46302836572",
+  "build_run_id": "52139655915",
   "artifact": "Drop2048-PlayStore-AAB",
-  "name": "1.2.1 (15)",
-  "notes": "Smoother play: tapping a full column no longer ends your game while other columns are free, and running out of lives now takes you back to the menu instead of an empty board. Clearer message when the board is full. Ads no longer count down while you're on the menu. Thanks for playing!"
+  "name": "1.3.0 (16)",
+  "notes": "New Daily Challenge: a fresh board every day, earn 3 stars and keep your streak (free, no lives used). See the NEXT block before you drop. Your game is now saved if you close the app. New colours for 4096 and bigger tiles. Fewer ads while you're thinking."
 }
