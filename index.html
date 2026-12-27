@@ -326,6 +326,40 @@
       100% { transform: scale(0.1); opacity: 0; }
     }
 
+    /* NEXT PREVIEW (d-next-preview) */
+    #next-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px;
+      padding: 4px 10px 4px 12px; box-shadow: var(--shadow); margin-top: 8px;
+      pointer-events: none;
+    }
+    #next-chip small { font-size: 9px; text-transform: uppercase; font-weight: 800; color: var(--text-muted); letter-spacing: 1px; }
+    #next-tile {
+      width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 900; color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+    #next-tile.pop { transform: scale(0.6); }
+    #active-block.from-next { transform: translateY(-14px) scale(0.7); opacity: 0.4; transition: none; }
+
+    /* DAILY CHALLENGE (d-retention) */
+    .daily-line { font-size: 12px; font-weight: 700; color: var(--text-muted); text-align: center; margin-top: -4px; }
+    .goal-card strong { font-size: 13px; color: #b45309; }
+    .ladder { text-align: left; margin: 8px 0 14px; font-size: 14px; font-weight: 700; color: #334155; line-height: 1.9; }
+    .ladder .done { color: #b45309; }
+    .ladder .todo { color: #94a3b8; }
+    .week { display: flex; gap: 5px; justify-content: center; margin: 4px 0 10px; }
+    .week div { flex: 1; max-width: 38px; border-radius: 10px; background: #f1f5f9; padding: 5px 0; font-size: 10px; font-weight: 700; color: #64748b; line-height: 1.3; }
+    .week div.today { outline: 2px solid #6366f1; background: #eef2ff; color: #4338ca; }
+    .week div b { display: block; font-size: 11px; color: #d97706; letter-spacing: -1px; }
+    .small-note { font-size: 11px; color: #94a3b8; margin: 10px 0 14px; line-height: 1.4; }
+    #game-toast {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 20px;
+      background: rgba(180, 83, 9, 0.92); color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap;
+      box-shadow: var(--shadow); opacity: 0; transition: opacity 0.25s ease; pointer-events: none; z-index: 900;
+    }
+    #game-toast.show { opacity: 1; }
+
     /* AD TOAST */
     #ad-toast {
       position: fixed;
@@ -392,6 +426,8 @@
 
     <div class="menu-wrap">
       <button class="btn btn-main" id="start-btn">▶ Play Game</button>
+      <button class="btn btn-sub" id="daily-btn" style="border-color:#fcd34d; background:#fffbeb;">📅 Daily Challenge</button>
+      <div class="daily-line" id="daily-line">Not played today</div>
       <button class="btn btn-reward" id="home-refill-btn">📺 Watch Ad (+1 Life)</button>
       <button class="btn btn-sub" id="rules-btn">How to Play</button>
       <button class="btn btn-sub" id="sound-btn">🔊 Sound: ON</button>
@@ -403,7 +439,11 @@
     <header>
       <button class="icon-btn" id="pause-btn">⏸</button>
       <div class="stats-group">
-        <div class="stat-card">
+        <div class="stat-card goal-card" id="goal-card" style="display:none">
+          <small>Daily</small>
+          <strong id="goal-text">Goal 512</strong>
+        </div>
+        <div class="stat-card" id="lives-card">
           <small>Lives</small>
           <div class="lives-box" id="lives-display">❤️❤️❤️</div>
           <span class="refill-timer" id="timer-display">FULL</span>
@@ -413,11 +453,13 @@
           <strong id="score-text">0</strong>
         </div>
         <div class="stat-card">
-          <small>Best</small>
+          <small id="best-label">Best</small>
           <strong id="best-text">0</strong>
         </div>
       </div>
     </header>
+
+    <div id="next-chip" aria-label="Next block: 2"><small>Next</small><div id="next-tile">2</div></div>
 
     <div id="dropper-strip">
       <div class="dropper-slot" data-col="0"></div>
@@ -445,7 +487,9 @@
       <p style="font-size:13px; color:#64748b; text-align:left; line-height:1.6; margin-bottom:20px;">
         1. <b>Drop & Match:</b> Direct horizontal & vertical pairs (like two 8s) merge immediately. Clusters of 3+ (L-Shape/T-Shape) merge cleanly into one higher number.<br><br>
         2. <b>3 Lives System:</b> Each lost life automatically refills in <b>15 minutes</b>.<br><br>
-        3. <b>Save Your Game:</b> When a column fills up, watch a quick ad to clear the top 2 rows and keep playing!
+        3. <b>Save Your Game:</b> When the board fills up, watch a quick ad to clear the top 2 rows and keep playing!<br><br>
+        4. <b>Next:</b> The NEXT tile shows the block after this one.<br><br>
+        5. <b>Daily Challenge:</b> A new board every day. Make 512, 1024 and 2048 for 3 stars. Free, no lives used.
       </p>
       <button class="btn btn-main" id="close-rules-btn">Got It!</button>
     </div>
@@ -477,6 +521,37 @@
       </div>
     </div>
   </div>
+
+  <!-- DAILY PANEL -->
+  <div class="modal" id="daily-modal">
+    <div class="modal-card">
+      <h2 style="font-size:21px; color:#0f172a;" id="daily-title">Daily Challenge</h2>
+      <div class="ladder" id="daily-ladder"></div>
+      <div class="week" id="daily-week"></div>
+      <div style="font-size:13px; font-weight:800; color:#334155;" id="daily-streak">🔥 Streak: 0 days</div>
+      <p class="small-note">Same board for everyone today. Free to play and retry, no lives used.</p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-main" id="daily-play-btn">Play</button>
+        <button class="btn btn-sub" id="daily-close-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DAILY BOARD FULL -->
+  <div class="modal" id="daily-full-modal">
+    <div class="modal-card">
+      <h2 style="font-size:22px; color:#0f172a; margin-bottom:6px;">Board full!</h2>
+      <div style="font-size:30px; color:#d97706; letter-spacing:4px;" id="daily-full-stars">☆☆☆</div>
+      <p id="daily-full-text" style="font-size:13px; color:#64748b; margin:6px 0 16px;"></p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-reward" id="daily-clear-rows-btn">📺 Watch Ad (Clear 2 Rows)</button>
+        <button class="btn btn-main" id="daily-retry-btn">Try Again</button>
+        <button class="btn btn-sub" id="daily-done-btn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="game-toast"></div>
 
   <!-- OUT OF LIVES MODAL -->
   <div class="modal" id="over-modal">
@@ -624,7 +699,7 @@
         // Offer "+1 Life" ads only when a life can actually be added.
         for (const id of ['home-refill-btn', 'pause-refill-btn']) {
           const btn = document.getElementById(id);
-          if (btn) btn.style.display = this.lives >= MAX_LIVES ? 'none' : '';
+          if (btn) btn.style.display = (this.lives >= MAX_LIVES || (id === 'pause-refill-btn' && typeof mode !== 'undefined' && mode === 'daily')) ? 'none' : '';
         }
 
         if (timerDisplay) {
@@ -656,6 +731,24 @@
       1024: { bg: '#14b8a6', text: '#ffffff' },
       2048: { bg: '#e11d48', text: '#ffffff' }
     };
+    // Tiles above 2048 (d-tile-colors): deep colours with gold numbers, so big tiles feel special.
+    const BIG_TILES = [
+      { bg: '#1e293b', text: '#fbbf24' },  // 4096
+      { bg: '#4c1d95', text: '#fde68a' },  // 8192
+      { bg: '#831843', text: '#fde68a' },  // 16384
+      { bg: '#064e3b', text: '#fde68a' },  // 32768
+      { bg: '#7c2d12', text: '#fef3c7' },  // 65536
+      { bg: '#0b0b12', text: '#facc15' }   // 131072 and above
+    ];
+    function tileColors(v) {
+      if (PALETTE[v]) return PALETTE[v];
+      if (v > 2048) return BIG_TILES[Math.min(BIG_TILES.length - 1, Math.round(Math.log2(v)) - 12)];
+      return PALETTE[2];
+    }
+    function tileFont(v, base) {
+      const digits = String(v).length;
+      return digits <= 3 ? base : digits === 4 ? base * 0.85 : digits === 5 ? base * 0.68 : base * 0.56;
+    }
 
     const Sound = {
       ctx: null,
@@ -708,10 +801,18 @@
     let board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
     let score = 0;
     let highScore = parseInt(localStorage.getItem('drop2048_hi') || '0', 10);
-    let nextValue = 2;
+    let currentValue = 2;   // block in hand
+    let nextValue = 4;      // NEXT preview
     let isProcessing = false;
+    let mode = 'classic';   // classic | daily
+    // Daily challenge state
+    let runDate = null;     // YYYYMMDD the daily run started
+    let rngState = 0;       // seeded value stream (daily only)
+    let runStars = 0;       // stars earned in this daily run
 
     const activeBlock = document.getElementById('active-block');
+    const nextTile = document.getElementById('next-tile');
+    const nextChip = document.getElementById('next-chip');
     const scoreText = document.getElementById('score-text');
     const bestText = document.getElementById('best-text');
     const columns = document.querySelectorAll('.col-track');
@@ -744,9 +845,10 @@
             }
 
             tile.innerText = val;
-            const colors = PALETTE[val] || PALETTE[2];
+            const colors = tileColors(val);
             tile.style.backgroundColor = colors.bg;
             tile.style.color = colors.text;
+            if (val >= 1000) tile.style.fontSize = tileFont(val, 20) + 'px';
             slot.appendChild(tile);
           }
           colEl.appendChild(slot);
@@ -754,32 +856,222 @@
       });
     }
 
+    // --- RANDOM: classic uses Math.random; the daily run uses a seeded stream (same for everyone) ---
+    function mulberry(state) {          // returns [value 0..1, newState]
+      let t = (state + 0x6D2B79F5) >>> 0;
+      let r = Math.imul(t ^ (t >>> 15), t | 1);
+      r ^= r + Math.imul(r ^ (r >>> 7), r | 61);
+      return [((r ^ (r >>> 14)) >>> 0) / 4294967296, t];
+    }
+    function rand() {
+      if (mode !== 'daily') return Math.random();
+      const [v, st] = mulberry(rngState); rngState = st; return v;
+    }
+
+    // Same rule as before (2-64, capped at max(16, biggest tile / 2)); plain random, never tied to ads or score.
+    function rollValue() {
+      const candidates = [2, 4, 8, 16, 32, 64];
+      const maxVal = Math.max(2, ...board.flat());
+      const choices = candidates.filter(v => v <= Math.max(16, maxVal / 2));
+      return choices[Math.floor(rand() * choices.length)];
+    }
+
+    function paintBlock(el, v, base) {
+      el.innerText = v;
+      const c = tileColors(v);
+      el.style.backgroundColor = c.bg;
+      el.style.color = c.text;
+      el.style.fontSize = tileFont(v, base) + 'px';
+    }
+    function showHand(animate) {
+      paintBlock(activeBlock, currentValue, 22);
+      paintBlock(nextTile, nextValue, 14);
+      nextChip.setAttribute('aria-label', 'Next block: ' + nextValue);
+      if (animate) {
+        activeBlock.classList.add('from-next'); nextTile.classList.add('pop');
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          activeBlock.classList.remove('from-next'); nextTile.classList.remove('pop');
+        }));
+      }
+    }
+    function rollBoth() {
+      currentValue = rollValue();
+      nextValue = rollValue();
+      showHand(false);
+    }
+
     function initGame() {
+      mode = 'classic';
       board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
       score = 0;
       scoreText.innerText = '0';
       isProcessing = false;
-      rollNextValue();
+      rollBoth();
       renderBoard();
+      applyModeUI();
+      saveRun();
       UnityAdsManager.startLoopTimer();
     }
 
-    function rollNextValue() {
-      const candidates = [2, 4, 8, 16, 32, 64];
-      const maxVal = Math.max(2, ...board.flat());
-      const choices = candidates.filter(v => v <= Math.max(16, maxVal / 2));
-      nextValue = choices[Math.floor(Math.random() * choices.length)];
+    // --- SAVE / RESUME (d-save-run) ---
+    // The run is saved after every drop, so closing the app (or Android killing it) never loses a game.
+    const RUN_KEY = { classic: 'drop2048_run', daily: 'drop2048_daily_run' };
+    function saveRun() {
+      try {
+        const data = { v: 1, board, score, cur: currentValue, next: nextValue };
+        if (mode === 'daily') Object.assign(data, { date: runDate, rng: rngState, stars: runStars });
+        localStorage.setItem(RUN_KEY[mode], JSON.stringify(data));
+      } catch (e) {}
+    }
+    function readRun(m) {
+      try {
+        const d = JSON.parse(localStorage.getItem(RUN_KEY[m]) || 'null');
+        if (!d || d.v !== 1 || !Array.isArray(d.board) || d.board.length !== ROWS) return null;
+        if (m === 'daily' && d.date !== todayKey()) { localStorage.removeItem(RUN_KEY.daily); return null; }
+        return d;
+      } catch (e) { return null; }
+    }
+    function clearRun(m) { try { localStorage.removeItem(RUN_KEY[m]); } catch (e) {} }
+    function resumeRun(m, d) {
+      mode = m;
+      board = d.board.map(row => row.slice());
+      score = d.score || 0;
+      currentValue = d.cur; nextValue = d.next;
+      if (m === 'daily') { runDate = d.date; rngState = d.rng >>> 0; runStars = d.stars || 0; }
+      scoreText.innerText = score;
+      isProcessing = false;
+      showHand(false);
+      renderBoard();
+      applyModeUI();
+      UnityAdsManager.startLoopTimer();
+      if (board[0].every(v => v > 0)) showBoardFullPrompt();
+    }
 
-      activeBlock.innerText = nextValue;
-      const c = PALETTE[nextValue] || PALETTE[2];
-      activeBlock.style.backgroundColor = c.bg;
-      activeBlock.style.color = c.text;
+    // --- DAILY CHALLENGE (d-retention) ---
+    function dateKey(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+    function todayKey() { return dateKey(new Date()); }
+    function keyToDate(k) { return new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100); }
+    function readJSON(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+    function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    const starsMap = () => readJSON('drop2048_daily_stars', {});
+    function setStars(dk, n) {
+      const m = starsMap();
+      if ((m[dk] || 0) >= n) return;
+      m[dk] = n;
+      const keep = Object.keys(m).map(Number).sort((a, b) => b - a).slice(0, 30);   // last 30 days
+      const out = {}; keep.forEach(k => { out[k] = m[k]; });
+      writeJSON('drop2048_daily_stars', out);
+      const st = streak();
+      if (st > (parseInt(localStorage.getItem('drop2048_streak_best') || '0', 10))) localStorage.setItem('drop2048_streak_best', st);
+    }
+    // Consecutive days with at least one star, ending today or yesterday. A missed day quietly resets it.
+    function streak() {
+      const m = starsMap(); const d = new Date();
+      if (!(m[dateKey(d)] > 0)) d.setDate(d.getDate() - 1);
+      let n = 0;
+      while (m[dateKey(d)] > 0) { n++; d.setDate(d.getDate() - 1); }
+      return n;
+    }
+    function dailyBest() { const b = readJSON('drop2048_daily_best', null); return b && b.date === todayKey() ? b.score : 0; }
+    const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+    const GOALS = [512, 1024, 2048];
+
+    function dailyStartBoard(dk) {
+      // 8 tiles in the bottom two rows from {2,4,8,16}, no two equal tiles touching, nothing floating.
+      let st = (dk * 7919) >>> 0;
+      const r = () => { const [v, n] = mulberry(st); st = n; return v; };
+      const b = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      const upper = [0, 1, 2, 3, 4];
+      for (let i = upper.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [upper[i], upper[j]] = [upper[j], upper[i]]; }
+      const cells = [];
+      for (let c = 0; c < COLS; c++) cells.push([ROWS - 1, c]);
+      upper.slice(0, 3).sort((a, b2) => a - b2).forEach(c => cells.push([ROWS - 2, c]));
+      for (const [rr, cc] of cells) {
+        const near = [[rr + 1, cc], [rr - 1, cc], [rr, cc - 1], [rr, cc + 1]]
+          .filter(([y, x]) => y >= 0 && y < ROWS && x >= 0 && x < COLS).map(([y, x]) => b[y][x]);
+        const opts = [2, 4, 8, 16].filter(v => !near.includes(v));
+        b[rr][cc] = opts[Math.floor(r() * opts.length)];
+      }
+      return b;
+    }
+
+    function startDaily() {
+      mode = 'daily';
+      runDate = todayKey();
+      rngState = runDate >>> 0;
+      runStars = 0;
+      board = dailyStartBoard(runDate);
+      score = 0;
+      scoreText.innerText = '0';
+      isProcessing = false;
+      rollBoth();
+      renderBoard();
+      applyModeUI();
+      saveRun();
+      UnityAdsManager.startLoopTimer();
+    }
+
+    function checkDailyGoals() {
+      if (mode !== 'daily') return;
+      const top = Math.max(...board.flat());
+      const n = GOALS.filter(g => top >= g).length;
+      if (n > runStars) {
+        runStars = n;
+        setStars(runDate, n);
+        gameToast(n === 3 ? '★★★ All daily goals done!' : `${'★'.repeat(n)} Daily goal done! Next: ${GOALS[n]}`);
+        if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+      }
+      updateGoalChip();
+    }
+    function updateGoalChip() {
+      document.getElementById('goal-text').innerText = runStars >= 3 ? '★★★ Done!' : `Goal ${GOALS[runStars]}`;
+    }
+    function applyModeUI() {
+      const daily = mode === 'daily';
+      document.getElementById('goal-card').style.display = daily ? '' : 'none';
+      document.getElementById('lives-card').style.display = daily ? 'none' : '';
+      document.getElementById('best-label').innerText = daily ? 'Today' : 'Best';
+      bestText.innerText = daily ? dailyBest() : highScore;
+      document.getElementById('pause-refill-btn').style.display = daily || LifeManager.lives >= MAX_LIVES ? 'none' : '';
+      document.getElementById('restart-btn').innerText = daily ? 'Try Again' : 'Restart Game';
+      if (daily) updateGoalChip();
+    }
+    let toastTimer = null;
+    function gameToast(msg) {
+      const t = document.getElementById('game-toast');
+      t.innerText = msg; t.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1500);
+    }
+
+    function refreshHome() {
+      const run = readRun('classic');
+      document.getElementById('start-btn').innerText = run ? '▶ Continue Game' : '▶ Play Game';
+      const dk = todayKey(), s0 = starsMap()[dk] || 0, st = streak();
+      document.getElementById('daily-line').innerText = (s0 === 0 && st === 0) ? 'Not played today' : `${starStr(s0)} · 🔥 ${st} day${st === 1 ? '' : 's'}`;
+    }
+
+    function openDaily() {
+      const dk = todayKey(), m = starsMap(), have = m[dk] || 0;
+      const d = keyToDate(dk);
+      document.getElementById('daily-title').innerText = 'Daily Challenge · ' + d.getDate() + ' ' + d.toLocaleString('en', { month: 'short' });
+      document.getElementById('daily-ladder').innerHTML = GOALS.map((g, i) =>
+        `<div class="${have > i ? 'done' : 'todo'}">${(have > i ? '★' : '☆').repeat(i + 1)} Make a ${g}${have > i ? ' ✓' : ''}</div>`).join('');
+      const week = [];
+      for (let i = 6; i >= 0; i--) {
+        const x = new Date(); x.setDate(x.getDate() - i); const k = dateKey(x);
+        week.push(`<div class="${i === 0 ? 'today' : ''}">${x.toLocaleString('en', { weekday: 'short' }).slice(0, 2)}<b>${m[k] ? '★'.repeat(m[k]) : '·'}</b></div>`);
+      }
+      document.getElementById('daily-week').innerHTML = week.join('');
+      const st = streak(), best = parseInt(localStorage.getItem('drop2048_streak_best') || '0', 10);
+      document.getElementById('daily-streak').innerText = `🔥 Streak: ${st} day${st === 1 ? '' : 's'} · Best: ${Math.max(best, st)}`;
+      document.getElementById('daily-play-btn').innerText = readRun('daily') ? '▶ Continue' : '▶ Play';
+      document.getElementById('daily-modal').classList.add('active');
     }
 
     function dropIntoColumn(col) {
       if (isProcessing) return;
 
-      if (LifeManager.lives <= 0) {
+      if (mode === 'classic' && LifeManager.lives <= 0) {
         UnityAdsManager.pauseLoopTimer();
         document.getElementById('over-modal').classList.add('active');
         return;
@@ -805,14 +1097,19 @@
 
       isProcessing = true;
       Sound.drop();
+      UnityAdsManager.notePlay();
 
-      board[targetRow][col] = nextValue;
+      board[targetRow][col] = currentValue;
       renderBoard({ falling: { r: targetRow, c: col } });
-      rollNextValue();
+      currentValue = nextValue;
+      nextValue = rollValue();
+      showHand(true);
 
       setTimeout(() => {
         resolveClusters(targetRow, col, () => {
           isProcessing = false;
+          checkDailyGoals();
+          saveRun();
           checkBoardFull();
         });
       }, 480);
@@ -845,6 +1142,13 @@
     function showBoardFullPrompt() {
       UnityAdsManager.pauseLoopTimer();
       isProcessing = false;
+      if (mode === 'daily') {
+        const today = Math.max(runStars, starsMap()[runDate] || 0);
+        document.getElementById('daily-full-stars').innerText = starStr(runStars);
+        document.getElementById('daily-full-text').innerText = `This run: ${starStr(runStars)} · Today's best: ${starStr(today)}. Clear 2 rows to keep going, or try again for free.`;
+        document.getElementById('daily-full-modal').classList.add('active');
+        return;
+      }
       // With the last life, the button ends the game (Out of Lives), so say so.
       const lastLife = LifeManager.lives <= 1;
       document.getElementById('board-full-text').innerText = lastLife
@@ -959,6 +1263,11 @@
     function triggerScore(newVal) {
       score += newVal;
       scoreText.innerText = score;
+      if (mode === 'daily') {
+        if (score > dailyBest()) { writeJSON('drop2048_daily_best', { date: todayKey(), score }); bestText.innerText = score; }
+        Sound.merge(newVal);
+        return;
+      }
       if (score > highScore) {
         highScore = score;
         localStorage.setItem('drop2048_hi', highScore);
@@ -992,6 +1301,7 @@
     function showScreen(id) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.getElementById(id).classList.add('active');
+      if (id === 'home-screen') refreshHome();
     }
 
     // --- BUTTON ACTIONS ---
@@ -1003,8 +1313,37 @@
       Sound.init();
       UnityAdsManager.init();
       showScreen('game-screen');
-      initGame();
-      UnityAdsManager.onGameBreak('new game');
+      const saved = readRun('classic');
+      if (saved) resumeRun('classic', saved); else initGame();
+      // No interstitial on the Start tap: between-games ads come only after a game ends (restart).
+    };
+
+    document.getElementById('daily-btn').onclick = () => openDaily();
+    document.getElementById('daily-close-btn').onclick = () => document.getElementById('daily-modal').classList.remove('active');
+    document.getElementById('daily-play-btn').onclick = () => {
+      document.getElementById('daily-modal').classList.remove('active');
+      Sound.init();
+      UnityAdsManager.init();
+      showScreen('game-screen');
+      const saved = readRun('daily');
+      if (saved) resumeRun('daily', saved); else startDaily();
+    };
+    document.getElementById('daily-retry-btn').onclick = () => {
+      document.getElementById('daily-full-modal').classList.remove('active');
+      startDaily();
+      UnityAdsManager.onGameBreak('restart');   // same rule as a Classic restart, nothing extra
+    };
+    document.getElementById('daily-done-btn').onclick = () => {
+      document.getElementById('daily-full-modal').classList.remove('active');
+      clearRun('daily');
+      UnityAdsManager.pauseLoopTimer();
+      showScreen('home-screen');
+    };
+    document.getElementById('daily-clear-rows-btn').onclick = (e) => {
+      UnityAdsManager.showRewarded(() => {
+        document.getElementById('daily-full-modal').classList.remove('active');
+        clearTopRows();
+      }, e.currentTarget);
     };
 
     document.getElementById('rules-btn').onclick = () => document.getElementById('rules-modal').classList.add('active');
@@ -1025,7 +1364,7 @@
     };
     document.getElementById('restart-btn').onclick = () => {
       document.getElementById('pause-modal').classList.remove('active');
-      initGame();
+      if (mode === 'daily') startDaily(); else initGame();
       UnityAdsManager.onGameBreak('restart');
     };
     document.getElementById('home-btn').onclick = () => {
@@ -1035,18 +1374,22 @@
     };
 
     // Watch Ad to Clear 2 Rows
-    document.getElementById('revive-clear-rows-btn').onclick = () => {
+    function clearTopRows() {
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < COLS; c++) {
+          board[r][c] = 0;
+        }
+      }
+      applySmoothGravity();
+      renderBoard();
+      saveRun();     // keeps the block in hand and NEXT (the player planned around them)
+      UnityAdsManager.startLoopTimer();
+    }
+    document.getElementById('revive-clear-rows-btn').onclick = (e) => {
       UnityAdsManager.showRewarded(() => {
         document.getElementById('board-full-modal').classList.remove('active');
-        for (let r = 0; r < 2; r++) {
-          for (let c = 0; c < COLS; c++) {
-            board[r][c] = 0;
-          }
-        }
-        applySmoothGravity();
-        renderBoard();
-        UnityAdsManager.startLoopTimer();
-      });
+        clearTopRows();
+      }, e.currentTarget);
     };
 
     // Restart using 1 life
@@ -1058,6 +1401,7 @@
         UnityAdsManager.onGameBreak('new game after full board');
       } else {
         // That was the last life: no dead board, go to the menu with the Out of Lives card.
+        clearRun('classic');
         UnityAdsManager.pauseLoopTimer();
         showScreen('home-screen');
         document.getElementById('over-modal').classList.add('active');
@@ -1065,13 +1409,13 @@
     };
 
     // Refill life via rewarded ad
-    function triggerAdRefill() {
+    function triggerAdRefill(e) {
       if (LifeManager.lives >= MAX_LIVES) return;
       UnityAdsManager.showRewarded(() => {
         LifeManager.addLife();
         document.getElementById('over-modal').classList.remove('active');
         document.getElementById('pause-modal').classList.remove('active');
-      });
+      }, e && e.currentTarget);
     }
 
     document.getElementById('home-refill-btn').onclick = triggerAdRefill;
@@ -1087,8 +1431,12 @@
     window.addEventListener('load', () => {
       logToScreen('App window loaded');
       LifeManager.init();
+      readRun('daily');   // drops a saved daily run from an earlier day (its stars are already saved)
+      refreshHome();
       UnityAdsManager.init();
     });
+    // Save when the app goes to the background too (belt and braces; every drop already saves).
+    document.addEventListener('visibilitychange', () => { if (document.hidden && document.getElementById('game-screen').classList.contains('active')) saveRun(); });
   </script>
 </body>
 </html>

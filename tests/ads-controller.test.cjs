@@ -171,10 +171,10 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 test('interstitial play time survives restarts and fires at the interval', async () => {
   const s = setup();
   await s.manager.init();
-  for (let i = 0; i < 100; i++) s.manager.tick();
+  for (let i = 0; i < 100; i++) (s.manager.notePlay(), s.manager.tick());
   s.manager.pauseLoopTimer();
   s.manager.startLoopTimer(); // restart must not reset the count
-  for (let i = 0; i < 35; i++) s.manager.tick();
+  for (let i = 0; i < 35; i++) (s.manager.notePlay(), s.manager.tick());
   await flush(); await flush();
   assert.equal(s.calls.show.filter(id => id === s.manager.interstitialId).length, 1);
   assert.equal(s.manager.secondsSinceInterstitial(), 0);
@@ -183,13 +183,13 @@ test('interstitial play time survives restarts and fires at the interval', async
 test('game-break interstitials respect grace period and cooldown', async () => {
   const s = setup();
   await s.manager.init();
-  for (let i = 0; i < 30; i++) s.manager.tick();
+  for (let i = 0; i < 30; i++) (s.manager.notePlay(), s.manager.tick());
   assert.equal(s.manager.onGameBreak('restart'), false); // inside first-play grace
-  for (let i = 0; i < 40; i++) s.manager.tick();
+  for (let i = 0; i < 40; i++) (s.manager.notePlay(), s.manager.tick());
   assert.equal(s.manager.onGameBreak('restart'), true);
   await flush(); await flush();
   assert.equal(s.calls.show.length, 1);
-  for (let i = 0; i < 20; i++) s.manager.tick();
+  for (let i = 0; i < 20; i++) (s.manager.notePlay(), s.manager.tick());
   assert.equal(s.manager.onGameBreak('restart'), false); // cooldown
 });
 
@@ -197,9 +197,9 @@ test('a failed interstitial backs off instead of retrying every second', async (
   let attempts = 0;
   const s = setup({ showInterstitial: async () => { attempts++; return { shown: false, error: { message: 'no fill' } }; } });
   await s.manager.init();
-  for (let i = 0; i < 136; i++) { s.manager.tick(); await flush(); }
+  for (let i = 0; i < 136; i++) { (s.manager.notePlay(), s.manager.tick()); await flush(); }
   assert.equal(attempts, 1);
-  for (let i = 0; i < 30; i++) { s.manager.tick(); await flush(); }
+  for (let i = 0; i < 30; i++) { (s.manager.notePlay(), s.manager.tick()); await flush(); }
   assert.equal(attempts, 2);
 });
 
@@ -313,4 +313,38 @@ test('no age check outside the native app', async () => {
   const { manager } = setup({}, false);
   assert.equal(manager.getAgePlugin(), null);
   assert.equal((await manager.checkAge()).group, 'none');
+});
+
+test('idle player: the play clock stops after 10 s without a drop and restarts on the next drop', () => {
+  const s = setup();
+  s.manager.notePlay();
+  for (let i = 0; i < 60; i++) s.manager.tick();
+  assert.equal(s.manager.activeSeconds, 10);
+  s.manager.notePlay();
+  for (let i = 0; i < 5; i++) s.manager.tick();
+  assert.equal(s.manager.activeSeconds, 15);
+});
+
+test('idle player never gets the mid-game interstitial', async () => {
+  const s = setup();
+  await s.manager.init(); await s.manager.preloadAds();
+  s.manager.notePlay();
+  for (let i = 0; i < 400; i++) s.manager.tick();
+  await new Promise(r => setImmediate(r));
+  assert.equal(s.calls.show.length, 0);
+});
+
+test('rewarded button shows Loading ad and is restored afterwards', async () => {
+  const gate = deferred();
+  const s = setup({ loadRewarded: () => gate.promise });
+  await s.manager.init();
+  const btn = { innerText: 'Watch Ad (+1 Life)', dataset: {}, style: {}, disabled: false };
+  const p = s.manager.showRewarded(() => {}, btn);
+  await new Promise(r => setImmediate(r));
+  assert.match(btn.innerText, /Loading ad/);
+  assert.equal(btn.disabled, true);
+  s.listeners.loaded({ format: 'rewarded', adUnitId: s.manager.rewardedId });
+  await p;
+  assert.equal(btn.innerText, 'Watch Ad (+1 Life)');
+  assert.equal(btn.disabled, false);
 });

@@ -16,6 +16,10 @@ const UnityAdsManager = {
   retryAfterFailSeconds: 30,
   activeSeconds: 0,
   lastInterstitialAt: 0,
+  // Only count play while the player is actually playing: after this many seconds with no drop,
+  // the clock stops until the next drop (d-idle-adclock: fewer ads, never more).
+  idleLimitSeconds: 10,
+  idleSeconds: 0,
   initialized: false,
   initialization: null,
   listenersRegistered: false,
@@ -199,9 +203,30 @@ const UnityAdsManager = {
     }
   },
 
-  async showRewarded(onSuccess) {
+  // Called by the game on every drop: the play clock only runs while the player is playing.
+  notePlay() {
+    this.idleSeconds = 0;
+  },
+
+  // The tapped button shows 'Loading ad...' (disabled) until the ad finishes (d-ad-loading).
+  setButtonLoading(btn, on) {
+    if (!btn) return;
+    if (on) {
+      if (btn.dataset && btn.dataset.label === undefined) btn.dataset.label = btn.innerText;
+      btn.innerText = '⏳ Loading ad...';
+      btn.disabled = true;
+      if (btn.style) btn.style.opacity = '0.7';
+    } else {
+      if (btn.dataset && btn.dataset.label !== undefined) { btn.innerText = btn.dataset.label; delete btn.dataset.label; }
+      btn.disabled = false;
+      if (btn.style) btn.style.opacity = '';
+    }
+  },
+
+  async showRewarded(onSuccess, btn) {
     if (this.fullscreenBusy) return;
     this.fullscreenBusy = true;
+    this.setButtonLoading(btn, true);
     try {
       if (!(await this.init()) || !(await this.loadAd('rewarded'))) {
         window.alert('No ad is available right now. Please try again later.');
@@ -223,6 +248,7 @@ const UnityAdsManager = {
       window.alert('The ad could not play. Please try again later.');
     } finally {
       this.fullscreenBusy = false;
+      this.setButtonLoading(btn, false);
     }
   },
 
@@ -248,9 +274,14 @@ const UnityAdsManager = {
 
   tick() {
     if (this.fullscreenBusy || document.hidden) return;
+    const toast = document.getElementById('ad-toast');
+    this.idleSeconds++;
+    if (this.idleSeconds > this.idleLimitSeconds) {   // player is thinking or away: clock stops
+      if (toast) toast.style.display = 'none';
+      return;
+    }
     this.activeSeconds++;
     const since = this.secondsSinceInterstitial();
-    const toast = document.getElementById('ad-toast');
     if (since === this.interstitialEverySeconds - 3 && toast) toast.style.display = 'block';
     if (since >= this.interstitialEverySeconds) {
       if (toast) toast.style.display = 'none';
